@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+  />
+  <title>토리의 협동 영혼검</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top, #3d2758 0%, #17101f 55%, #09070d 100%);
+      color: white;
+      font-family: Arial, "Malgun Gothic", sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      width: min(100%, 980px);
+      padding: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: clamp(20px, 4vw, 30px);
+      color: #ffe78c;
+      text-shadow: 0 0 15px rgba(255, 225, 116, 0.55);
+    }
+
+    #topInfo {
+      max-width: 900px;
+      margin: 0 auto 10px;
+      padding: 8px 12px;
+      border: 1px solid #7654ae;
+      border-radius: 10px;
+      background: rgba(35, 24, 52, 0.82);
+      color: #e9e0ff;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .key {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #5a427f;
+      color: #fff2b4;
+      font-weight: bold;
+    }
+
+    #gameWrap {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 2;
+      border: 3px solid #805ac2;
+      border-radius: 14px;
+      background: #251d31;
+      box-shadow:
+        0 0 30px rgba(140, 88, 222, 0.32),
+        inset 0 0 30px rgba(0, 0, 0, 0.45);
+    }
+
+    #restartButton {
+      display: block;
+      margin: 10px auto 0;
+      padding: 9px 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #7d58cc;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #restartButton:hover {
+      background: #9b77e7;
+    }
+
+    /* 모바일 조작부 */
+    #mobileControls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #joystickArea {
+      position: absolute;
+      left: 2%;
+      bottom: 3%;
+      width: 130px;
+      height: 130px;
+      pointer-events: auto;
+    }
+
+    #joystickBase {
+      position: absolute;
+      inset: 0;
+      border: 3px solid rgba(218, 192, 255, 0.55);
+      border-radius: 50%;
+      background: rgba(46, 29, 70, 0.42);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+    }
+
+    #joystickStick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border: 3px solid rgba(255, 245, 184, 0.9);
+      border-radius: 50%;
+      background: rgba(125, 88, 204, 0.86);
+      box-shadow: 0 0 15px rgba(176, 123, 255, 0.65);
+      transition: transform 0.04s linear;
+    }
+
+    #attackControls {
+      position: absolute;
+      right: 2%;
+      bottom: 3%;
+      width: 160px;
+      height: 150px;
+      pointer-events: auto;
+    }
+
+    .attackButton {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border: 2px solid rgba(255, 239, 167, 0.85);
+      border-radius: 50%;
+      background: rgba(117, 68, 175, 0.9);
+      color: #fff9cc;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 0 15px rgba(177, 102, 255, 0.45);
+      user-select: none;
+    }
+
+    .attackButton:active,
+    .attackButton.active {
+      transform: scale(0.9);
+      background: rgba(216, 149, 255, 0.95);
+      box-shadow: 0 0 22px rgba(255, 226, 105, 0.9);
+    }
+
+    #attackUp {
+      left: 51px;
+      top: 0;
+    }
+
+    #attackDown {
+      left: 51px;
+      bottom: 0;
+    }
+
+    #attackLeft {
+      left: 0;
+      top: 46px;
+    }
+
+    #attackRight {
+      right: 0;
+      top: 46px;
+    }
+
+    #laserButton {
+      left: 51px;
+      top: 46px;
+      z-index: 2;
+      background: rgba(186, 38, 56, 0.96);
+      border-color: rgba(255, 196, 196, 0.95);
+      box-shadow: 0 0 18px rgba(255, 54, 78, 0.72);
+      font-size: 20px;
+    }
+
+    #laserButton.active {
+      background: #ff5b70;
+      box-shadow: 0 0 30px rgba(255, 209, 107, 1);
+    }
+
+    /* 카드 / 게임 오버 */
+    #cardLayer,
+    #gameOverLayer {
+      position: fixed;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      padding: 15px;
+      background: rgba(8, 5, 14, 0.8);
+      backdrop-filter: blur(5px);
+    }
+
+    #cardLayer.show,
+    #gameOverLayer.show {
+      display: flex;
+    }
+
+    .modal {
+      width: min(900px, 100%);
+      text-align: center;
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      color: #ffe781;
+      font-size: clamp(24px, 6vw, 32px);
+      text-shadow: 0 0 14px rgba(255, 224, 112, 0.45);
+    }
+
+    .modal p {
+      margin: 8px 0;
+      color: #e4dafa;
+    }
+
+    #cards {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .card {
+      width: min(250px, 30vw);
+      min-width: 190px;
+      min-height: 225px;
+      padding: 18px 14px;
+      cursor: pointer;
+      border: 2px solid #8260c6;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #49336c, #271b39);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      transition: 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-7px) scale(1.02);
+      border-color: #ffe47b;
+      box-shadow: 0 0 25px rgba(255, 223, 104, 0.5);
+    }
+
+    .card:active {
+      transform: scale(0.96);
+    }
+
+    .cardIcon {
+      font-size: 52px;
+    }
+
+    .cardTitle {
+      margin: 10px 0 7px;
+      color: #ffe680;
+      font-size: 19px;
+      font-weight: bold;
+    }
+
+    .cardDesc {
+      color: #e7dffc;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    #gameOverLayer .modal {
+      max-width: 500px;
+      padding: 30px;
+      border: 2px solid #a85a77;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #3b1d31, #1d1020);
+    }
+
+    #gameOverLayer h2 {
+      color: #ff8196;
+    }
+
+    #gameOverLayer button {
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #7d58cc;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      #mobileControls {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #app {
+        padding: 6px;
+      }
+
+      h1 {
+        margin-bottom: 5px;
+      }
+
+      #topInfo {
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+
+      #restartButton {
+        display: none;
+      }
+
+      #joystickArea {
+        width: 104px;
+        height: 104px;
+      }
+
+      #joystickStick {
+        width: 45px;
+        height: 45px;
+        margin-left: -22px;
+        margin-top: -22px;
+      }
+
+      #attackControls {
+        width: 132px;
+        height: 122px;
+      }
+
+      .attackButton {
+        width: 48px;
+        height: 48px;
+        font-size: 19px;
+      }
+
+      #attackUp {
+        left: 42px;
+      }
+
+      #attackDown {
+        left: 42px;
+      }
+
+      #attackLeft {
+        top: 37px;
+      }
+
+      #attackRight {
+        top: 37px;
+      }
+
+      #laserButton {
+        left: 42px;
+        top: 37px;
+        font-size: 16px;
+      }
+
+      .card {
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        padding: 13px;
+      }
+
+      #cards {
+        max-height: 72vh;
+        overflow-y: auto;
+        padding: 4px;
+      }
+
+      .cardIcon {
+        font-size: 38px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main id="app">
+    <h1>⚔ 토리의 협동 영혼검</h1>
+
+    <div id="topInfo">
+      PC:
+      <span class="key">WASD</span> 이동 /
+      <span class="key">방향키</span> 공격 /
+      <span class="key">Q</span> 혈사포
+      <br />
+      같은 이동키를 빠르게 두 번 누르면 대시합니다.
+      공격키를 길게 누른 뒤 떼면 회전 베기입니다.
+    </div>
+
+    <div id="gameWrap">
+      <canvas id="game" width="900" height="600"></canvas>
+
+      <div id="mobileControls">
+        <div id="joystickArea">
+          <div id="joystickBase"></div>
+          <div id="joystickStick"></div>
+        </div>
+
+        <div id="attackControls">
+          <button class="attackButton" id="attackUp">▲</button>
+          <button class="attackButton" id="attackDown">▼</button>
+          <button class="attackButton" id="attackLeft">◀</button>
+          <button class="attackButton" id="attackRight">▶</button>
+          <button class="attackButton" id="laserButton">☄</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="restartButton">처음부터 다시 시작</button>
+  </main>
+
+  <div id="cardLayer">
+    <div class="modal">
+      <h2>✨ 영혼의 보상 ✨</h2>
+      <p>강화 카드 하나를 선택하세요.</p>
+      <div id="cards"></div>
+    </div>
+  </div>
+
+  <div id="gameOverLayer">
+    <div class="modal">
+      <h2>💀 토리가 쓰러졌습니다</h2>
+      <p id="gameOverText"></p>
+      <button id="gameOverRestart">다시 도전하기</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const restartButton = document.getElementById("restartButton");
+    const cardLayer = document.getElementById("cardLayer");
+    const cardsElement = document.getElementById("cards");
+    const gameOverLayer = document.getElementById("gameOverLayer");
+    const gameOverText = document.getElementById("gameOverText");
+    const gameOverRestart = document.getElementById("gameOverRestart");
+
+    const joystickArea = document.getElementById("joystickArea");
+    const joystickStick = document.getElementById("joystickStick");
+    const laserButton = document.getElementById("laserButton");
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const HOLD_TIME = 260;
+    const WAVE_DURATION = 25000;
+    const PET_UNLOCK_KILLS = 12;
+    const CARD_KILL_INTERVAL = 25;
+
+    const pressed = new Set();
+
+    let heldKey = null;
+    let heldDirection = null;
+    let heldStartTime = 0;
+
+    let joystickPointerId = null;
+    let joystickX = 0;
+    let joystickY = 0;
+
+    const directions = {
+      up: { x: 0, y: -1 },
+      down: { x: 0, y: 1 },
+      left: { x: -1, y: 0 },
+      right: { x: 1, y: 0 }
+    };
+
+    const game = {
+      player: null,
+      monsters: [],
+      attacks: [],
+      projectiles: [],
+      lasers: [],
+      particles: [],
+      texts: [],
+      petAngle: 0,
+      lastSpawnTime: 0,
+      startTime: 0,
+      wave: 1,
+      nextCardKill: CARD_KILL_INTERVAL,
+      paused: false,
+      gameOver: false
+    };
+
+    function resetGame() {
+      game.player = {
+        x: W / 2,
+        y: H / 2,
+        radius: 18,
+
+        hp: 50,
+        maxHp: 50,
+        kills: 0,
+
+        /* 플레이어 공격력/사거리 하향 */
+        speed: 250,
+        swordDamage: 0.6,
+        swordRange: 76,
+
+        petUnlocked: false,
+        petCount: 1,
+        petOrbitSpeed: 4.4,
+
+        lastHitTime: 0,
+        aimDirection: "right",
+
+        /* 대시 */
+        dashX: 0,
+        dashY: 0,
+        dashTimer: 0,
+        dashCooldown: 0,
+        lastMoveKey: "",
+        lastMoveKeyTime: 0,
+
+        /* 혈사포 레이저 */
+        laserUnlocked: false,
+        laserDamage: 12,
+        laserCooldown: 0,
+        laserCooldownMax: 4.5
+      };
+
+      game.monsters = [];
+      game.attacks = [];
+      game.projectiles = [];
+      game.lasers = [];
+      game.particles = [];
+      game.texts = [];
+
+      game.petAngle = 0;
+      game.lastSpawnTime = performance.now();
+      game.startTime = performance.now();
+      game.wave = 1;
+      game.nextCardKill = CARD_KILL_INTERVAL;
+      game.paused = false;
+      game.gameOver = false;
+
+      resetJoystick();
+
+      cardLayer.classList.remove("show");
+      gameOverLayer.classList.remove("show");
+    }
+
+    function getArrowDirection(code) {
+      if (code === "ArrowUp") return "up";
+      if (code === "ArrowDown") return "down";
+      if (code === "ArrowLeft") return "left";
+      if (code === "ArrowRight") return "right";
+      return null;
+    }
+
+    function getWaveEnemyHp() {
+      return 6 + Math.floor(game.wave * 2.5);
+    }
+
+    function getWaveEnemyDamage() {
+      return 4 + Math.floor((game.wave - 1) * 1.5);
+    }
+
+    function getMaxMonsterCount() {
+      return Math.min(120, 22 + game.wave * 10);
+    }
+
+    function getSpawnDelay() {
+      return Math.max(115, 720 - game.wave * 42);
+    }
+
+    function getRangedEnemyChance() {
+      if (game.wave < 5) return 0;
+
+      return Math.min(
+        0.75,
+        0.12 + (game.wave - 5) * 0.06
+      );
+    }
+
+    function spawnMonster() {
+      const side = Math.floor(Math.random() * 4);
+
+      let x = 0;
+      let y = 0;
+
+      if (side === 0) {
+        x = Math.random() * W;
+        y = -35;
+      } else if (side === 1) {
+        x = W + 35;
+        y = Math.random() * H;
+      } else if (side === 2) {
+        x = Math.random() * W;
+        y = H + 35;
+      } else {
+        x = -35;
+        y = Math.random() * H;
+      }
+
+      const hp = getWaveEnemyHp();
+      const isRanged = Math.random() < getRangedEnemyChance();
+
+      game.monsters.push({
+        id: Date.now() + "-" + Math.random(),
+
+        x,
+        y,
+
+        radius: isRanged ? 15 : 11 + Math.random() * 7,
+
+        speed: isRanged
+          ? 32 + game.wave * 1.5
+          : 42 + Math.random() * 30 + game.wave * 2,
+
+        hp,
+        maxHp: hp,
+
+        damage: getWaveEnemyDamage(),
+
+        isRanged,
+        shootCooldown: Math.max(
+          0.65,
+          1.8 - game.wave * 0.055 + Math.random() * 0.5
+        ),
+        lastShotTime: 0,
+
+        color: isRanged
+          ? "#668bff"
+          : (Math.random() > 0.5 ? "#e35870" : "#a652dc"),
+
+        hitFlash: 0
+      });
+    }
+
+    function createAttack(type, direction) {
+      if (game.paused || game.gameOver) return;
+
+      game.player.aimDirection = direction;
+
+      game.attacks.push({
+        id: Date.now() + "-" + Math.random(),
+        type,
+        direction,
+        x: game.player.x,
+        y: game.player.y,
+        startedAt: performance.now(),
+        duration: type === "spin" ? 460 : 200,
+        hitIds: new Set()
+      });
+    }
+
+    function createParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 55 + Math.random() * 190;
+
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * 5,
+          color,
+          life: 0.4 + Math.random() * 0.4,
+          maxLife: 0.8
+        });
+      }
+    }
+
+    function createText(x, y, text, color) {
+      game.texts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 0.85,
+        maxLife: 0.85
+      });
+    }
+
+    function damageMonster(monster, damage) {
+      monster.hp -= damage;
+      monster.hitFlash = 0.14;
+
+      createParticles(monster.x, monster.y, "#fff0a3", 4);
+
+      if (monster.hp <= 0) {
+        killMonster(monster);
+      }
+    }
+
+    function killMonster(monster) {
+      const index = game.monsters.findIndex(
+        (target) => target.id === monster.id
+      );
+
+      if (index === -1) return;
+
+      game.monsters.splice(index, 1);
+
+      createParticles(monster.x, monster.y, monster.color, 22);
+      createParticles(monster.x, monster.y, "#ffe77f", 8);
+      createText(monster.x, monster.y - 10, "+1", "#ffe97b");
+
+      game.player.kills += 1;
+
+      if (game.player.kills >= PET_UNLOCK_KILLS) {
+        game.player.petUnlocked = true;
+      }
+
+      if (game.player.kills >= game.nextCardKill) {
+        game.nextCardKill += CARD_KILL_INTERVAL;
+        showRewardCards();
+      }
+    }
+
+    function damagePlayer(amount) {
+      const now = performance.now();
+
+      if (now - game.player.lastHitTime < 650) return;
+
+      game.player.lastHitTime = now;
+      game.player.hp -= amount;
+
+      createParticles(
+        game.player.x,
+        game.player.y,
+        "#ff5e72",
+        16
+      );
+
+      createText(
+        game.player.x,
+        game.player.y - 28,
+        "-" + amount,
+        "#ff6c80"
+      );
+
+      if (game.player.hp <= 0) {
+        game.player.hp = 0;
+        endGame();
+      }
+    }
+
+    function endGame() {
+      game.gameOver = true;
+      game.paused = true;
+
+      gameOverText.textContent =
+        "도달 웨이브: " + game.wave +
+        " / 처치한 몬스터: " + game.player.kills;
+
+      gameOverLayer.classList.add("show");
+    }
+
+    function attackHitsMonster(attack, monster) {
+      const dx = monster.x - attack.x;
+      const dy = monster.y - attack.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      const range =
+        attack.type === "spin"
+          ? game.player.swordRange + 22
+          : game.player.swordRange;
+
+      if (distance > range + monster.radius) {
+        return false;
+      }
+
+      if (attack.type === "spin") {
+        return true;
+      }
+
+      const dir = directions[attack.direction];
+      const nx = dx / Math.max(distance, 0.001);
+      const ny = dy / Math.max(distance, 0.001);
+
+      return nx * dir.x + ny * dir.y >= 0;
+    }
+
+    function updateWave(now) {
+      const newWave =
+        Math.floor((now - game.startTime) / WAVE_DURATION) + 1;
+
+      if (newWave > game.wave) {
+        game.wave = newWave;
+
+        createText(
+          W / 2,
+          H / 2 - 100,
+          "WAVE " + game.wave,
+          "#ffe77c"
+        );
+
+        createParticles(W / 2, H / 2, "#d2a5ff", 35);
+      }
+    }
+
+    function tryDash(key) {
+      const now = performance.now();
+      const player = game.player;
+
+      if (player.dashCooldown > 0) return;
+
+      const doubleTap =
+        player.lastMoveKey === key &&
+        now - player.lastMoveKeyTime < 240;
+
+      player.lastMoveKey = key;
+      player.lastMoveKeyTime = now;
+
+      if (!doubleTap) return;
+
+      const vectors = {
+        KeyW: { x: 0, y: -1 },
+        KeyS: { x: 0, y: 1 },
+        KeyA: { x: -1, y: 0 },
+        KeyD: { x: 1, y: 0 }
+      };
+
+      const vector = vectors[key];
+      if (!vector) return;
+
+      player.dashX = vector.x;
+      player.dashY = vector.y;
+      player.dashTimer = 0.16;
+      player.dashCooldown = 0.65;
+
+      createParticles(
+        player.x,
+        player.y,
+        "#6fdcff",
+        18
+      );
+    }
+
+    function updatePlayer(delta) {
+      const player = game.player;
+
+      let moveX = joystickX;
+      let moveY = joystickY;
+
+      if (pressed.has("KeyW")) moveY -= 1;
+      if (pressed.has("KeyS")) moveY += 1;
+      if (pressed.has("KeyA")) moveX -= 1;
+      if (pressed.has("KeyD")) moveX += 1;
+
+      const length = Math.sqrt(moveX * moveX + moveY * moveY);
+
+      if (length > 1) {
+        moveX /= length;
+        moveY /= length;
+      }
+
+      player.dashCooldown = Math.max(0, player.dashCooldown - delta);
+
+      if (player.dashTimer > 0) {
+        player.dashTimer -= delta;
+
+        player.x += player.dashX * 850 * delta;
+        player.y += player.dashY * 850 * delta;
+
+        createParticles(
+          player.x,
+          player.y,
+          "#75ddff",
+          2
+        );
+      } else {
+        player.x += moveX * player.speed * delta;
+        player.y += moveY * player.speed * delta;
+      }
+
+      player.x = Math.max(
+        player.radius,
+        Math.min(W - player.radius, player.x)
+      );
+
+      player.y = Math.max(
+        player.radius,
+        Math.min(H - player.radius, player.y)
+      );
+    }
+
+    function shootMonsterProjectile(monster) {
+      const dx = game.player.x - monster.x;
+      const dy = game.player.y - monster.y;
+      const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+
+      const speed = 210 + game.wave * 9;
+
+      game.projectiles.push({
+        x: monster.x,
+        y: monster.y,
+        vx: (dx / distance) * speed,
+        vy: (dy / distance) * speed,
+        radius: 7,
+        damage: Math.max(3, Math.floor(monster.damage * 0.75)),
+        life: 4,
+        color: "#8da5ff"
+      });
+
+      createParticles(monster.x, monster.y, "#9db1ff", 7);
+    }
+
+    function updateMonsters(delta, now) {
+      if (
+        game.monsters.length < getMaxMonsterCount() &&
+        now - game.lastSpawnTime > getSpawnDelay()
+      ) {
+        spawnMonster();
+        game.lastSpawnTime = now;
+      }
+
+      for (const monster of game.monsters) {
+        const dx = game.player.x - monster.x;
+        const dy = game.player.y - monster.y;
+        const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+
+        const nx = dx / distance;
+        const ny = dy / distance;
+
+        monster.hitFlash = Math.max(0, monster.hitFlash - delta);
+
+        if (monster.isRanged) {
+          if (distance > 255) {
+            monster.x += nx * monster.speed * delta;
+            monster.y += ny * monster.speed * delta;
+          } else if (distance < 145) {
+            monster.x -= nx * monster.speed * delta;
+            monster.y -= ny * monster.speed * delta;
+          }
+
+          if (
+            now - monster.lastShotTime >
+            monster.shootCooldown * 1000
+          ) {
+            shootMonsterProjectile(monster);
+            monster.lastShotTime = now;
+          }
+        } else {
+          monster.x += nx * monster.speed * delta;
+          monster.y += ny * monster.speed * delta;
+        }
+
+        if (distance < monster.radius + game.player.radius) {
+          damagePlayer(monster.damage);
+        }
+      }
+    }
+
+    function updateProjectiles(delta) {
+      game.projectiles = game.projectiles.filter((projectile) => {
+        projectile.x += projectile.vx * delta;
+        projectile.y += projectile.vy * delta;
+        projectile.life -= delta;
+
+        const dx = projectile.x - game.player.x;
+        const dy = projectile.y - game.player.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < projectile.radius + game.player.radius) {
+          damagePlayer(projectile.damage);
+
+          createParticles(
+            projectile.x,
+            projectile.y,
+            "#9db1ff",
+            12
+          );
+
+          return false;
+        }
+
+        return (
+          projectile.life > 0 &&
+          projectile.x > -40 &&
+          projectile.x < W + 40 &&
+          projectile.y > -40 &&
+          projectile.y < H + 40
+        );
+      });
+    }
+
+    function updateAttacks(now) {
+      game.attacks = game.attacks.filter((attack) => {
+        if (now - attack.startedAt > attack.duration) {
+          return false;
+        }
+
+        attack.x = game.player.x;
+        attack.y = game.player.y;
+
+        for (const monster of [...game.monsters]) {
+          if (attack.hitIds.has(monster.id)) continue;
+
+          if (attackHitsMonster(attack, monster)) {
+            attack.hitIds.add(monster.id);
+
+            const damage =
+              attack.type === "spin"
+                ? game.player.swordDamage + 0.7
+                : game.player.swordDamage;
+
+            damageMonster(monster, damage);
+          }
+        }
+
+        return true;
+      });
+    }
+
+    function getPetPosition(index) {
+      const angle =
+        game.petAngle +
+        (Math.PI * 2 / game.player.petCount) * index;
+
+      return {
+        x: game.player.x + Math.cos(angle) * 75,
+        y: game.player.y + Math.sin(angle) * 75
+      };
+    }
+
+    function updatePets(delta) {
+      if (!game.player.petUnlocked) return;
+
+      game.petAngle += delta * game.player.petOrbitSpeed;
+
+      for (let i = 0; i < game.player.petCount; i++) {
+        const pet = getPetPosition(i);
+
+        for (const monster of [...game.monsters]) {
+          const dx = monster.x - pet.x;
+          const dy = monster.y - pet.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < monster.radius + 15) {
+            damageMonster(monster, 1.4);
+          }
+        }
+      }
+    }
+
+    function fireLaser() {
+      const player = game.player;
+
+      if (!player.laserUnlocked) return;
+      if (player.laserCooldown > 0) return;
+      if (game.paused || game.gameOver) return;
+
+      const direction = directions[player.aimDirection];
+      const length = 900;
+
+      player.laserCooldown = player.laserCooldownMax;
+
+      game.lasers.push({
+        x: player.x,
+        y: player.y,
+        dx: direction.x,
+        dy: direction.y,
+        length,
+        width: 38,
+        life: 0.34,
+        maxLife: 0.34
+      });
+
+      createParticles(
+        player.x,
+        player.y,
+        "#ff405d",
+        28
+      );
+
+      for (const monster of [...game.monsters]) {
+        const relX = monster.x - player.x;
+        const relY = monster.y - player.y;
+
+        const forward =
+          relX * direction.x +
+          relY * direction.y;
+
+        if (forward < 0 || forward > length) continue;
+
+        const sideDistance = Math.abs(
+          relX * direction.y -
+          relY * direction.x
+        );
+
+        if (sideDistance < 48 + monster.radius) {
+          damageMonster(monster, player.laserDamage);
+        }
+      }
+    }
+
+    function updateLasers(delta) {
+      game.lasers = game.lasers.filter((laser) => {
+        laser.life -= delta;
+        return laser.life > 0;
+      });
+
+      game.player.laserCooldown = Math.max(
+        0,
+        game.player.laserCooldown - delta
+      );
+    }
+
+    function updateParticles(delta) {
+      game.particles = game.particles.filter((particle) => {
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        particle.vx *= 0.94;
+        particle.vy *= 0.94;
+        particle.life -= delta;
+
+        return particle.life > 0;
+      });
+
+      game.texts = game.texts.filter((text) => {
+        text.y -= 35 * delta;
+        text.life -= delta;
+
+        return text.life > 0;
+      });
+    }
+
+    function update(delta, now) {
+      updateParticles(delta);
+
+      if (game.paused || game.gameOver) return;
+
+      updateWave(now);
+      updatePlayer(delta);
+      updateMonsters(delta, now);
+      updateProjectiles(delta);
+      updateAttacks(now);
+      updatePets(delta);
+      updateLasers(delta);
+    }
+
+    const cardPool = [
+      {
+        icon: "❤️",
+        title: "영혼의 심장",
+        desc: "최대 HP가 20 증가하고 현재 HP를 20 회복합니다.",
+        apply() {
+          game.player.maxHp += 20;
+          game.player.hp = Math.min(
+            game.player.maxHp,
+            game.player.hp + 20
+          );
+        }
+      },
+      {
+        icon: "⚔️",
+        title: "영혼검 강화",
+        desc: "검 공격력이 0.7 증가합니다.",
+        apply() {
+          game.player.swordDamage += 0.7;
+        }
+      },
+      {
+        icon: "💨",
+        title: "토리의 신발",
+        desc: "이동 속도가 45 증가합니다.",
+        apply() {
+          game.player.speed += 45;
+        }
+      },
+      {
+        icon: "🌙",
+        title: "긴 검날",
+        desc: "검 공격 범위가 18 증가합니다.",
+        apply() {
+          game.player.swordRange += 18;
+        }
+      },
+      {
+        icon: "🐥",
+        title: "삐부 소환",
+        desc: "삐뿌의 친구 삐부가 추가로 공전합니다.",
+        apply() {
+          game.player.petUnlocked = true;
+          game.player.petCount += 1;
+        }
+      },
+      {
+        icon: "🌀",
+        title: "공전 가속",
+        desc: "삐뿌와 삐부의 공전 속도가 빨라집니다.",
+        apply() {
+          game.player.petOrbitSpeed += 1.35;
+        }
+      },
+      {
+        icon: "✨",
+        title: "치유의 별",
+        desc: "현재 HP를 최대 HP의 45%만큼 회복합니다.",
+        apply() {
+          game.player.hp = Math.min(
+            game.player.maxHp,
+            game.player.hp + Math.ceil(game.player.maxHp * 0.45)
+          );
+        }
+      },
+      {
+        icon: "🩸",
+        title: "혈사포",
+        desc: "Q 또는 중앙 ☄ 버튼으로 강력한 혈사포 레이저를 발사합니다.",
+        apply() {
+          game.player.laserUnlocked = true;
+          game.player.laserDamage += 7;
+          game.player.laserCooldown = 0;
+        }
+      },
+      {
+        icon: "🔴",
+        title: "혈사포 증폭",
+        desc: "혈사포 공격력이 10 증가하고 재사용 시간이 감소합니다.",
+        apply() {
+          game.player.laserUnlocked = true;
+          game.player.laserDamage += 10;
+          game.player.laserCooldownMax = Math.max(
+            1.2,
+            game.player.laserCooldownMax - 0.7
+          );
+        }
+      }
+    ];
+
+    function getRandomCards() {
+      const copied = [...cardPool];
+      const result = [];
+
+      while (result.length < 3 && copied.length > 0) {
+        const index = Math.floor(Math.random() * copied.length);
+        result.push(copied.splice(index, 1)[0]);
+      }
+
+      return result;
+    }
+
+    function showRewardCards() {
+      game.paused = true;
+      cardsElement.innerHTML = "";
+
+      const cards = getRandomCards();
+
+      for (const card of cards) {
+        const element = document.createElement("div");
+        element.className = "card";
+
+        element.innerHTML = `
+          <div class="cardIcon">${card.icon}</div>
+          <div class="cardTitle">${card.title}</div>
+          <div class="cardDesc">${card.desc}</div>
+        `;
+
+        element.addEventListener("click", () => {
+          card.apply();
+
+          createParticles(
+            game.player.x,
+            game.player.y,
+            "#ffe67c",
+            25
+          );
+
+          createText(
+            game.player.x,
+            game.player.y - 55,
+            card.title + "!",
+            "#ffe67c"
+          );
+
+          cardLayer.classList.remove("show");
+          game.paused = false;
+        });
+
+        cardsElement.appendChild(element);
+      }
+
+      cardLayer.classList.add("show");
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = "#251d31";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.035)";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= W; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= H; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      const glow = ctx.createRadialGradient(
+        game.player.x,
+        game.player.y,
+        30,
+        game.player.x,
+        game.player.y,
+        380
+      );
+
+      glow.addColorStop(0, "rgba(116, 78, 172, 0.2)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawMonster(monster) {
+      ctx.save();
+
+      ctx.shadowColor = monster.color;
+      ctx.shadowBlur = monster.isRanged ? 18 : 10;
+
+      ctx.beginPath();
+      ctx.arc(monster.x, monster.y, monster.radius, 0, Math.PI * 2);
+
+      ctx.fillStyle =
+        monster.hitFlash > 0
+          ? "#ffffff"
+          : monster.color;
+
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffc8d0";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = "#32121d";
+      ctx.fillRect(monster.x - 5, monster.y - 3, 3, 3);
+      ctx.fillRect(monster.x + 2, monster.y - 3, 3, 3);
+
+      if (monster.isRanged) {
+        ctx.strokeStyle = "#d9e2ff";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.arc(
+          monster.x,
+          monster.y,
+          monster.radius + 5,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.stroke();
+
+        ctx.fillStyle = "#e5ebff";
+        ctx.font = "bold 12px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("✦", monster.x, monster.y + 4);
+        ctx.textAlign = "left";
+      }
+
+      const barWidth = 28;
+      const hpRatio = Math.max(0, monster.hp / monster.maxHp);
+
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(
+        monster.x - barWidth / 2,
+        monster.y - monster.radius - 10,
+        barWidth,
+        4
+      );
+
+      ctx.fillStyle = monster.isRanged ? "#8eb4ff" : "#76f090";
+      ctx.fillRect(
+        monster.x - barWidth / 2,
+        monster.y - monster.radius - 10,
+        barWidth * hpRatio,
+        4
+      );
+
+      ctx.restore();
+    }
+
+    function getDirectionAngle(direction) {
+      if (direction === "up") return -Math.PI / 2;
+      if (direction === "down") return Math.PI / 2;
+      if (direction === "left") return Math.PI;
+      return 0;
+    }
+
+    function drawAttack(attack, now) {
+      const elapsed = now - attack.startedAt;
+      const progress = Math.min(1, elapsed / attack.duration);
+      const alpha = 1 - progress;
+
+      ctx.save();
+      ctx.translate(attack.x, attack.y);
+
+      if (attack.type === "spin") {
+        ctx.rotate(progress * Math.PI * 5);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, game.player.swordRange + 22, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 214, 87, ${alpha})`;
+        ctx.lineWidth = 15;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, game.player.swordRange - 3, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+
+          ctx.beginPath();
+          ctx.moveTo(18, 0);
+          ctx.lineTo(game.player.swordRange + 20, 0);
+
+          ctx.strokeStyle = `rgba(255, 244, 180, ${alpha})`;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+        }
+      } else {
+        ctx.rotate(getDirectionAngle(attack.direction));
+
+        const range = game.player.swordRange;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, range, -Math.PI / 2, Math.PI / 2);
+        ctx.strokeStyle = `rgba(255, 202, 72, ${alpha})`;
+        ctx.lineWidth = 19;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, range, -Math.PI / 2, Math.PI / 2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(range + 8, 0);
+        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawProjectiles() {
+      for (const projectile of game.projectiles) {
+        ctx.save();
+
+        ctx.shadowColor = projectile.color;
+        ctx.shadowBlur = 16;
+
+        ctx.beginPath();
+        ctx.arc(
+          projectile.x,
+          projectile.y,
+          projectile.radius,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fillStyle = projectile.color;
+        ctx.fill();
+
+        ctx.strokeStyle = "#e5ecff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawLasers() {
+      for (const laser of game.lasers) {
+        const alpha = laser.life / laser.maxLife;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        ctx.shadowColor = "#ff243e";
+        ctx.shadowBlur = 32;
+
+        ctx.beginPath();
+        ctx.moveTo(laser.x, laser.y);
+        ctx.lineTo(
+          laser.x + laser.dx * laser.length,
+          laser.y + laser.dy * laser.length
+        );
+
+        ctx.strokeStyle = "#ff1738";
+        ctx.lineWidth = laser.width;
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+
+        ctx.beginPath();
+        ctx.moveTo(laser.x, laser.y);
+        ctx.lineTo(
+          laser.x + laser.dx * laser.length,
+          laser.y + laser.dy * laser.length
+        );
+
+        ctx.strokeStyle = "#fff1f1";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawPlayer() {
+      const player = game.player;
+
+      ctx.save();
+
+      if (player.dashTimer > 0) {
+        ctx.shadowColor = "#79e4ff";
+        ctx.shadowBlur = 28;
+      } else {
+        ctx.shadowColor = "#64d8ff";
+        ctx.shadowBlur = 18;
+      }
+
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#6ed4ff";
+      ctx.fill();
+
+      ctx.strokeStyle = "#e4fbff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = "#144962";
+      ctx.beginPath();
+      ctx.arc(player.x - 6, player.y - 3, 2.5, 0, Math.PI * 2);
+      ctx.arc(player.x + 6, player.y - 3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawPets() {
+      if (!game.player.petUnlocked) return;
+
+      for (let i = 0; i < game.player.petCount; i++) {
+        const pet = getPetPosition(i);
+
+        ctx.save();
+
+        ctx.shadowColor = "#ffe267";
+        ctx.shadowBlur = 16;
+
+        ctx.beginPath();
+        ctx.arc(pet.x, pet.y, 14, 0, Math.PI * 2);
+
+        ctx.fillStyle = i === 0 ? "#ffd85d" : "#ffb45d";
+        ctx.fill();
+
+        ctx.strokeStyle = "#fff6be";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#543818";
+        ctx.beginPath();
+        ctx.arc(pet.x - 4, pet.y - 2, 1.8, 0, Math.PI * 2);
+        ctx.arc(pet.x + 4, pet.y - 2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    function drawParticles() {
+      for (const particle of game.particles) {
+        const alpha = particle.life / particle.maxLife;
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = particle.color;
+
+        ctx.beginPath();
+        ctx.arc(
+          particle.x,
+          particle.y,
+          particle.size,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+
+      for (const text of game.texts) {
+        ctx.globalAlpha = text.life / text.maxLife;
+        ctx.fillStyle = text.color;
+        ctx.font = "bold 20px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(text.text, text.x, text.y);
+      }
+
+      ctx.textAlign = "left";
+      ctx.globalAlpha = 1;
+    }
+
+    function drawHUD(now) {
+      const player = game.player;
+
+      ctx.fillStyle = "rgba(18, 12, 28, 0.84)";
+      ctx.fillRect(12, 12, 290, 145);
+
+      ctx.strokeStyle = "rgba(166, 123, 245, 0.7)";
+      ctx.strokeRect(12, 12, 290, 145);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 18px Arial";
+      ctx.fillText("WAVE " + game.wave, 26, 40);
+
+      const waveProgress =
+        ((now - game.startTime) % WAVE_DURATION) /
+        WAVE_DURATION;
+
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(26, 51, 170, 7);
+
+      ctx.fillStyle = "#c68aff";
+      ctx.fillRect(26, 51, 170 * waveProgress, 7);
+
+      ctx.font = "13px Arial";
+      ctx.fillStyle = "#dcd3eb";
+      ctx.fillText("적 HP: " + getWaveEnemyHp(), 210, 58);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 16px Arial";
+      ctx.fillText("HP", 26, 87);
+
+      const hpRatio = player.hp / player.maxHp;
+
+      ctx.fillStyle = "#461725";
+      ctx.fillRect(57, 74, 210, 18);
+
+      ctx.fillStyle =
+        hpRatio > 0.4
+          ? "#61da7b"
+          : "#ff6476";
+
+      ctx.fillRect(57, 74, 210 * hpRatio, 18);
+
+      ctx.strokeStyle = "#ffd4da";
+      ctx.strokeRect(57, 74, 210, 18);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px Arial";
+      ctx.fillText(
+        Math.ceil(player.hp) + " / " + player.maxHp,
+        132,
+        88
+      );
+
+      ctx.font = "14px Arial";
+      ctx.fillStyle = "#ffe67d";
+      ctx.fillText("처치 수: " + player.kills, 26, 118);
+
+      ctx.fillStyle = "#d9cbed";
+      ctx.fillText(
+        "검 공격력: " + player.swordDamage.toFixed(1),
+        130,
+        118
+      );
+
+      ctx.fillStyle = "#d9cbed";
+      ctx.fillText(
+        "적 최대: " + getMaxMonsterCount(),
+        26,
+        140
+      );
+
+      if (player.laserUnlocked) {
+        const laserText =
+          player.laserCooldown <= 0
+            ? "준비 완료"
+            : player.laserCooldown.toFixed(1) + "초";
+
+        ctx.fillStyle =
+          player.laserCooldown <= 0
+            ? "#ff7181"
+            : "#b5a8c7";
+
+        ctx.fillText(
+          "혈사포: " + laserText,
+          130,
+          140
+        );
+      } else if (player.petUnlocked) {
+        ctx.fillStyle = "#ffe367";
+        ctx.fillText(
+          "삐뿌/삐부: " + player.petCount,
+          130,
+          140
+        );
+      }
+    }
+
+    function render(now) {
+      drawBackground();
+
+      for (const monster of game.monsters) {
+        drawMonster(monster);
+      }
+
+      drawProjectiles();
+
+      for (const attack of game.attacks) {
+        drawAttack(attack, now);
+      }
+
+      drawLasers();
+      drawPets();
+      drawPlayer();
+      drawParticles();
+      drawHUD(now);
+    }
+
+    /* 모바일 조이스틱 */
+    function updateJoystickFromPointer(event) {
+      const rect = joystickArea.getBoundingClientRect();
+
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      let dx = event.clientX - centerX;
+      let dy = event.clientY - centerY;
+
+      const maxDistance = rect.width * 0.28;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (distance > maxDistance) {
+        dx = (dx / distance) * maxDistance;
+        dy = (dy / distance) * maxDistance;
+      }
+
+      joystickStick.style.transform =
+        `translate(${dx}px, ${dy}px)`;
+
+      joystickX = dx / maxDistance;
+      joystickY = dy / maxDistance;
+    }
+
+    function resetJoystick() {
+      joystickPointerId = null;
+      joystickX = 0;
+      joystickY = 0;
+
+      if (joystickStick) {
+        joystickStick.style.transform = "translate(0px, 0px)";
+      }
+    }
+
+    joystickArea.addEventListener("pointerdown", (event) => {
+      if (game.paused || game.gameOver) return;
+
+      event.preventDefault();
+
+      joystickPointerId = event.pointerId;
+      joystickArea.setPointerCapture(event.pointerId);
+
+      updateJoystickFromPointer(event);
+    });
+
+    joystickArea.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== joystickPointerId) return;
+
+      event.preventDefault();
+      updateJoystickFromPointer(event);
+    });
+
+    joystickArea.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== joystickPointerId) return;
+      resetJoystick();
+    });
+
+    joystickArea.addEventListener("pointercancel", resetJoystick);
+
+    /* 모바일 공격 버튼 */
+    function connectAttackButton(id, direction) {
+      const button = document.getElementById(id);
+
+      let pointerId = null;
+      let startTime = 0;
+
+      button.addEventListener("pointerdown", (event) => {
+        if (game.paused || game.gameOver) return;
+
+        event.preventDefault();
+
+        pointerId = event.pointerId;
+        startTime = performance.now();
+
+        button.classList.add("active");
+        button.setPointerCapture(event.pointerId);
+      });
+
+      function releaseAttack(event) {
+        if (pointerId === null) return;
+        if (event.pointerId !== pointerId) return;
+
+        event.preventDefault();
+
+        const heldTime = performance.now() - startTime;
+
+        createAttack(
+          heldTime >= HOLD_TIME ? "spin" : "swing",
+          direction
+        );
+
+        button.classList.remove("active");
+        pointerId = null;
+      }
+
+      button.addEventListener("pointerup", releaseAttack);
+      button.addEventListener("pointercancel", releaseAttack);
+    }
+
+    connectAttackButton("attackUp", "up");
+    connectAttackButton("attackDown", "down");
+    connectAttackButton("attackLeft", "left");
+    connectAttackButton("attackRight", "right");
+
+    laserButton.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+
+      laserButton.classList.add("active");
+      fireLaser();
+    });
+
+    laserButton.addEventListener("pointerup", () => {
+      laserButton.classList.remove("active");
+    });
+
+    laserButton.addEventListener("pointercancel", () => {
+      laserButton.classList.remove("active");
+    });
+
+    /* PC 키보드 조작 */
+    window.addEventListener("keydown", (event) => {
+      const code = event.code;
+
+      if (
+        code.startsWith("Arrow") ||
+        ["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ"].includes(code)
+      ) {
+        event.preventDefault();
+      }
+
+      if (pressed.has(code)) return;
+
+      pressed.add(code);
+
+      if (game.paused || game.gameOver) return;
+
+      if (
+        code === "KeyW" ||
+        code === "KeyA" ||
+        code === "KeyS" ||
+        code === "KeyD"
+      ) {
+        tryDash(code);
+      }
+
+      if (code === "KeyQ") {
+        fireLaser();
+      }
+
+      const direction = getArrowDirection(code);
+
+      if (direction && !heldKey) {
+        heldKey = code;
+        heldDirection = direction;
+        heldStartTime = performance.now();
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      const code = event.code;
+
+      pressed.delete(code);
+
+      if (game.paused || game.gameOver) return;
+      if (code !== heldKey) return;
+
+      const heldTime = performance.now() - heldStartTime;
+
+      createAttack(
+        heldTime >= HOLD_TIME ? "spin" : "swing",
+        heldDirection
+      );
+
+      heldKey = null;
+      heldDirection = null;
+    });
+
+    window.addEventListener("blur", () => {
+      pressed.clear();
+      heldKey = null;
+      heldDirection = null;
+      resetJoystick();
+    });
+
+    restartButton.addEventListener("click", resetGame);
+    gameOverRestart.addEventListener("click", resetGame);
+
+    let lastTime = performance.now();
+
+    function loop(now) {
+      const delta = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      update(delta, now);
+      render(now);
+
+      requestAnimationFrame(loop);
+    }
+
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
